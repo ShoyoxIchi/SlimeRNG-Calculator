@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slime RNG Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b1120;--surface:#151e32;--card:#1e293b;
+  --border:#334155;--border2:#475569;
+  --text:#f8fafc;--muted:#94a3b8;--dim:#64748b;
+  --overflow-bg:rgba(239,68,68,0.15);--overflow-text:#f87171;
+  --a1:#ff6b6b;--a1g:linear-gradient(135deg,#ff6b6b,#ff8e53);
+  --b1:#00d4aa;--b1g:linear-gradient(135deg,#00d4aa,#00b4d8);
+  --blue:#60a5fa;--green:#34d399;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6;padding:40px 20px;}
+.wrap{max-width:1200px;margin:0 auto;background:var(--surface);padding:32px;border-radius:24px;box-shadow:0 25px 50px -12px rgba(0,0,0,.5);border:1px solid var(--border);}
+.note-box{background:rgba(96,165,250,.1);border-left:4px solid var(--blue);padding:16px 20px;border-radius:8px;margin-bottom:24px;font-size:14px;color:#e2e8f0;}
+.note-box strong{color:var(--blue);}
+header{display:flex;align-items:center;justify-content:space-between;padding:24px 32px;background:var(--card);border:1px solid var(--border);border-radius:16px;margin-bottom:24px;flex-wrap:wrap;gap:16px;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:42px;letter-spacing:.06em;background:linear-gradient(135deg,#fff 20%,#c084fc 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-sub{font-size:13px;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-top:-4px}
+.header-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.header-chips{display:flex;gap:12px;flex-wrap:wrap;}
+.chip{padding:8px 16px;border-radius:100px;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border:1px solid;}
+.chip-green{color:#34d399;border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.08)}
+.chip-purple{color:#c084fc;border-color:rgba(192,132,252,.3);background:rgba(192,132,252,.08)}
+.lang-switcher{display:flex;gap:6px;flex-wrap:wrap;}
+.lang-btn{padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.05em;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:all .15s;}
+.lang-btn:hover{color:var(--text);border-color:var(--muted)}
+.lang-btn.on{background:#7c3aed;color:#fff;border-color:#7c3aed;}
+.nav{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.nav-btn{padding:12px 24px;border-radius:8px;font-family:'Inter',sans-serif;font-weight:600;font-size:15px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:all .2s;}
+.nav-btn:hover{color:var(--text);border-color:var(--muted)}
+.nav-btn.on{background:var(--blue);color:#000;border-color:var(--blue)}
+.pane{display:none}.pane.on{display:block}
+.sec{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+.profiles{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+@media(max-width:900px){.profiles{grid-template-columns:1fr}}
+.pcard{border-radius:16px;overflow:hidden;border:1px solid var(--border);background:var(--card);}
+.pcard-head{padding:16px 20px;display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);}
+.pcard[data-p="A"]{--acc:var(--a1);--accg:var(--a1g)}.pcard[data-p="B"]{--acc:var(--b1);--accg:var(--b1g)}
+.pcard-letter{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:24px;background:var(--accg);color:#fff;}
+.pcard-title{font-weight:800;font-size:18px;color:#fff}
+.pcard-body{padding:20px;display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:4px;}
+.field input,.field select{background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:'Space Mono',monospace;font-size:15px;transition:.15s;width:100%;}
+.field input:focus,.field select:focus{outline:none;border-color:var(--acc);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+.stat-box{background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center;}
+.stat-label{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.stat-val{font-family:'Space Mono',monospace;font-size:18px;font-weight:700;color:var(--acc);}
+.big-stat{margin-top:8px;background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;}
+.big-stat-row{display:flex;justify-content:space-between;align-items:center}
+.big-stat-label{font-size:13px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px;}
+.big-stat-val{font-family:'Space Mono',monospace;font-size:16px;font-weight:700}
+.big-stat-val.rebirth-col{color:#60a5fa}.big-stat-val.esp-col{color:#fbbf24}
+.big-stat-sep{height:1px;background:var(--border)}
+.slime-picker-wrap{position:relative}
+.slime-picker-btn{width:100%;background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:'Space Mono',monospace;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+.slime-dropdown{position:absolute;top:100%;left:0;right:0;z-index:200;background:#1e293b;border:1px solid var(--acc);border-top:none;border-radius:0 0 12px 12px;max-height:300px;overflow-y:auto;display:none;box-shadow:0 10px 25px rgba(0,0,0,.5);}
+.slime-dropdown.open{display:block}
+.slime-option{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--border);}
+.slime-option:hover{background:rgba(255,255,255,.05)}
+.slime-pill{font-family:'Inter',sans-serif;font-weight:700;font-size:13px;padding:4px 10px;border-radius:100px;color:#fff;}
+.slime-rarity-badge{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);}
+.slime-clear{font-size:12px;color:var(--overflow-text);cursor:pointer;background:none;border:none;font-weight:bold;}
+.tier0{background:#64748b}.tier1{background:#3b82f6}.tier2{background:#8b5cf6}
+.tier3{background:#ec4899}.tier4{background:#f59e0b}.tier5{background:#ef4444}
+.tier6{background:linear-gradient(90deg,#ff6b6b,#ff0080)}
+.table-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--border);background:var(--card)}
+table{width:100%;border-collapse:collapse;min-width:850px}
+thead th{background:rgba(0,0,0,.2);padding:16px 20px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border);text-align:left;}
+tbody td{padding:16px 20px;border-bottom:1px solid var(--border);font-family:'Space Mono',monospace;font-size:14px;}
+.prof-row td{font-family:'Inter',sans-serif;font-weight:800;font-size:14px;text-transform:uppercase;padding:12px 20px;}
+.prof-row-A td{background:rgba(255,107,107,.05);color:#ff6b6b;border-left:4px solid #ff6b6b}
+.prof-row-B td{background:rgba(0,212,170,.05);color:#00d4aa;border-left:4px solid #00d4aa}
+.val-overflow{background:var(--overflow-bg);color:var(--overflow-text);font-family:'Inter',sans-serif;font-weight:800;font-size:12px;padding:4px 8px;border-radius:6px;letter-spacing:.05em;}
+.val-time{color:var(--blue)}.val-dash{color:var(--border2)}
+.mut-name-cell{font-family:'Inter',sans-serif;font-weight:700;font-size:15px;}
+.head-A,.val-A{color:var(--a1)}.head-B,.val-B{color:var(--b1)}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:rgba(96,165,250,.2);border:1px solid rgba(96,165,250,.4);color:var(--blue);font-size:10px;font-weight:800;cursor:help;margin-left:4px;vertical-align:middle;position:relative;flex-shrink:0;}
+.tip:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid var(--border2);color:var(--text);font-size:12px;font-weight:400;padding:10px 14px;border-radius:8px;white-space:pre-wrap;max-width:260px;line-height:1.5;z-index:500;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.6);}
+.tip:hover::before{content:'';position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);border:6px solid transparent;border-top:6px solid var(--border2);z-index:501;}
+.page-footer{margin-top:32px;padding:20px 24px;background:var(--card);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);text-align:center;}
+.page-footer strong{color:var(--text);}
+.version-badge{display:inline-block;background:rgba(192,132,252,.12);border:1px solid rgba(192,132,252,.3);color:#c084fc;font-size:11px;font-weight:700;letter-spacing:.1em;padding:3px 10px;border-radius:100px;text-transform:uppercase;}
+.math-section{margin-bottom:32px;}
+.math-section h3{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.1em;color:var(--blue);margin-bottom:12px;}
+.math-block{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:20px 24px;font-size:14px;line-height:1.8;color:#e2e8f0;margin-bottom:12px;}
+.math-block code{font-family:'Space Mono',monospace;font-size:13px;background:rgba(96,165,250,.1);color:var(--blue);padding:2px 7px;border-radius:4px;}
+.math-block ul{margin-left:20px;margin-top:8px;}.math-block ul li{margin-bottom:6px;}
+.formula-box{background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.25);border-radius:8px;padding:14px 18px;font-family:'Space Mono',monospace;font-size:13px;color:#fbbf24;margin:12px 0;}
+.warn-box{background:rgba(239,68,68,.08);border-left:4px solid #ef4444;border-radius:8px;padding:14px 18px;font-size:13px;color:#fca5a5;margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <div class="logo">Slime RNG Calculator</div>
+    <div class="logo-sub" data-i18n="subtitle">Probability &amp; Target Calculator</div>
+  </div>
+  <div class="header-right">
+    <div class="lang-switcher">
+      <button class="lang-btn on" onclick="setLang('en',this)">&#127468;&#127463; EN</button>
+      <button class="lang-btn" onclick="setLang('fr',this)">&#127467;&#127479; FR</button>
+      <button class="lang-btn" onclick="setLang('es',this)">&#127466;&#127480; ES</button>
+      <button class="lang-btn" onclick="setLang('id',this)">&#127470;&#127465; ID</button>
+      <button class="lang-btn" onclick="setLang('ja',this)">&#127471;&#127477; JA</button>
+    </div>
+    <div class="header-chips">
+      <span class="chip chip-green">Live</span>
+      <span class="chip chip-purple">2 Profiles</span>
+    </div>
+  </div>
+</header>
+
+<div class="nav" id="main-nav">
+  <button class="nav-btn on" onclick="tab('profiles',this)" data-i18n="nav_profiles">1. Config Profiles</button>
+  <button class="nav-btn" onclick="tab('targets',this)" data-i18n="nav_targets">2. Target Slimes</button>
+  <button class="nav-btn" onclick="tab('mutations',this)" data-i18n="nav_mutations">3. Global Mutations</button>
+  <button class="nav-btn" onclick="tab('math',this)" data-i18n="nav_math">&#128208; How It Works</button>
+</div>
+
+<div id="pane-profiles" class="pane on">
+  <div class="note-box" data-i18n-html="quickstart_note"></div>
+  <div class="sec" data-i18n="sec_profiles">Profile Configuration</div>
+  <div class="profiles" id="profiles-grid"></div>
+</div>
+
+<div id="pane-targets" class="pane">
+  <div class="note-box" data-i18n-html="overflow_note"></div>
+  <div class="sec" data-i18n="sec_targets">Target Slime Comparator</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th data-i18n="th_profile">Profile</th>
+        <th data-i18n="th_target">Target Slime</th>
+        <th data-i18n="th_base_rarity">Base Rarity</th>
+        <th data-i18n="th_adj_rarity">Adjusted Rarity</th>
+        <th data-i18n="th_est_time">Est. Time</th>
+      </tr></thead>
+      <tbody id="target-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="pane-mutations" class="pane">
+  <div class="note-box" data-i18n-html="mutation_note"></div>
+  <div class="sec" data-i18n="sec_mutations">Global Mutation Odds</div>
+  <div class="nav" id="mut-target-nav" style="margin-bottom:20px;">
+    <button class="nav-btn on" onclick="setMutTarget(0,this)" data-i18n="target_n" data-n="1">Target 1</button>
+    <button class="nav-btn" onclick="setMutTarget(1,this)" data-i18n="target_n" data-n="2">Target 2</button>
+    <button class="nav-btn" onclick="setMutTarget(2,this)" data-i18n="target_n" data-n="3">Target 3</button>
+    <button class="nav-btn" onclick="setMutTarget(3,this)" data-i18n="target_n" data-n="4">Target 4</button>
+    <button class="nav-btn" onclick="setMutTarget(4,this)" data-i18n="target_n" data-n="5">Target 5</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th data-i18n="th_mutation">Mutation</th>
+        <th data-i18n="th_base_chance">Base Chance</th>
+        <th class="head-A" data-i18n="th_a_odds">A · Gen Odds</th>
+        <th class="head-A" data-i18n="th_a_timer">A · Timer</th>
+        <th class="head-B" data-i18n="th_b_odds">B · Gen Odds</th>
+        <th class="head-B" data-i18n="th_b_timer">B · Timer</th>
+      </tr></thead>
+      <tbody id="mut-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="pane-math" class="pane">
+  <div class="note-box" data-i18n-html="math_intro"></div>
+  <div id="math-content"></div>
+</div>
+
+<div class="page-footer">
+  <div>Made by <strong>Shoyo</strong> &nbsp;&middot;&nbsp; <span class="version-badge">v1</span></div>
+  <div data-i18n="footer_updates">More updates coming over time.</div>
+  <div data-i18n="footer_date">Last updated: May 24, 2025</div>
+</div>
+
+</div>
+<script>
+/* ====================================================
+   TRANSLATIONS
+==================================================== */
+const LANGS={
+en:{
+  subtitle:"Probability & Target Calculator",
+  nav_profiles:"1. Config Profiles",nav_targets:"2. Target Slimes",
+  nav_mutations:"3. Global Mutations",nav_math:"How It Works",
+  sec_profiles:"Profile Configuration",sec_targets:"Target Slime Comparator",
+  sec_mutations:"Global Mutation Odds",target_n:"Target {n}",
+  th_profile:"Profile",th_target:"Target Slime",th_base_rarity:"Base Rarity",
+  th_adj_rarity:"Adjusted Rarity",th_est_time:"Est. Time",
+  th_mutation:"Mutation",th_base_chance:"Base Chance",
+  th_a_odds:"A \xb7 Gen Odds",th_a_timer:"A \xb7 Timer",th_b_odds:"B \xb7 Gen Odds",th_b_timer:"B \xb7 Timer",
+  footer_updates:"More updates coming over time.",footer_date:"Last updated: May 24, 2025",
+  quickstart_note:"<strong>\ud83d\udca1 Quick Start:</strong> Enter your <em>Current Luck</em> and your <em>current roll speed</em> (in seconds) in the profiles below. All boosts (Gold, Diamond, Void, Galaxy, Jackpot, Clover, Double Roll) are applied automatically \u2014 no manual calculation needed. Then head to the <strong>Target Slimes</strong> tab to see your estimated times.",
+  overflow_note:"<strong>\ud83c\udfaf Info:</strong> The tag <span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span> appears when your total luck exceeds the base rarity \u2014 meaning you are mathematically guaranteed to roll that slime every single roll.",
+  mutation_note:"<strong>\ud83e\uddec Mechanics:</strong> Mutation rarity is calculated as: <em>Base Rarity of the selected Target Slime \xd7 Mutation Multiplier</em>. Switch targets using the tabs below.",
+  math_intro:"<strong>\ud83d\udcd0 How does the calculator work?</strong> This page explains all the formulas used to compute your odds and estimated times.",
+  lbl_luck:"\ud83c\udf40 Current Luck",
+  lbl_luck_tip:"Enter your luck as shown in-game.\nAccepted formats: 16m, 1.5b, 300k, 2.4T\u2026\nNo need to include boosts \u2014 they are applied automatically.",
+  lbl_roll:"\u23f1 Roll Speed (s)",
+  lbl_roll_tip:"Time between each roll in seconds.\nMatches the cooldown shown in-game.\nDefault value: 3s.",
+  lbl_double:"\ud83c\udfb2 Double Roll",
+  lbl_double_tip:"Enable if you have Double Roll unlocked.\nThis doubles the number of rolls per cycle.",
+  lbl_jackpot:"\ud83c\udfb0 Jackpot (%)",
+  lbl_jackpot_tip:"Enter your Jackpot level as a percentage.\nFound in the upgrades panel in-game.\nJackpot applies an exponential luck bonus.",
+  lbl_clover:"\ud83c\udf40 Clover (%)",
+  lbl_clover_tip:"\u26a0\ufe0f The base Clover percentage without upgrades is unknown \u2014 excluded from calculations by default.\nIf you know this value, please let us know!",
+  lbl_upgrade_tip:"Level of your {name} upgrade (0 to 4).\nFound in the upgrades panel in-game.",
+  lbl_rpm:"Rolls/Min",lbl_rph:"Rolls/Hour",lbl_rpd:"Rolls/Day",
+  lbl_rebirth:"Luck after Rebirth \xd71.82",
+  lbl_rebirth_tip:"Estimated luck if you perform a Rebirth.\nThe multiplier applied is \xd71.82.",
+  lbl_esp:"Expected Luck",
+  lbl_esp_tip:"Your effective luck after all active boosts are applied.\nThis value is the base for all probability calculations.",
+  select_slime:"\u2014 Select Slime \u2014",
+  math_sections:[
+    {title:"1. Rolls Per Second (RPS)",body:"The number of rolls per second depends on your <strong>roll speed</strong> and <strong>Double Roll</strong>.<div class=\"formula-box\">RPS = (Double Roll ? 2 : 1) / Roll Speed</div>Example: one roll every 3s, no Double Roll \u2192 <code>RPS = 1/3 \u2248 0.33</code><br>With Double Roll: <code>RPS = 2/3 \u2248 0.67</code>"},
+    {title:"2. Expected Luck (Effective Luck)",body:"Expected Luck is your <strong>actual luck</strong> used in all calculations, after applying all boost multipliers.<div class=\"formula-box\">Expected Luck = Luck \xd7 (1 + Total Bonus)</div>The <strong>Total Bonus</strong> is the sum of all your boosts:<ul><li><strong>Gold / Diamond / Void / Galaxy</strong>: each level gives a fixed multiplier bonus.</li><li><strong>Jackpot</strong>: exponential bonus computed as <code>999 \xd7 (jackpot%/100)\xb3</code>. Scales extremely fast at high levels.</li><li><strong>Clover</strong>: simple additive percentage bonus (<code>clover%/100</code>).</li></ul><div class=\"warn-box\">\u26a0\ufe0f The base Clover percentage without upgrades is unknown \u2014 excluded by default. If you know it, please let us know!</div>"},
+    {title:"3. Adjusted Rarity (Real Odds)",body:"Each slime has a base rarity (e.g. <code>1 in 1,000,000</code>). Your luck divides that rarity:<div class=\"formula-box\">Adjusted Rarity = Base Rarity / Expected Luck</div>Example: slime at <code>1 in 1M</code>, expected luck = <code>500K</code> \u2192 Adjusted Rarity = <code>1 in 2</code><br>If expected luck exceeds base rarity, <span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span>"},
+    {title:"4. Estimated Time to Obtain",body:"The average time to get a slime is calculated from adjusted rarity and RPS:<div class=\"formula-box\">Avg. Time = Adjusted Rarity / RPS</div>This is a <strong>mathematical expectation</strong>: the average over many attempts. You may get it sooner or later."},
+    {title:"5. Mutations",body:"Each slime can appear with a mutation (Normal, BIG, Shiny, HUGE\u2026). The probability of a specific mutated slime is:<div class=\"formula-box\">P(mutated slime) = (Base Rarity \xd7 Mutation Multiplier) / Expected Luck</div>Example: slime at <code>1M</code> + Shiny (<code>\xd7250</code>), expected luck <code>500K</code>:<br><code>(1M \xd7 250) / 500K = 500</code> \u2192 Adjusted Rarity = <code>1 in 500</code>"},
+    {title:"6. Luck After Rebirth",body:"Performing a Rebirth multiplies your luck by a fixed factor of <strong>\xd71.82</strong>.<div class=\"formula-box\">Post-Rebirth Luck = Current Luck \xd7 1.82</div>This is shown as a reference to help you decide if a Rebirth is worth it."}
+  ]
+},
+fr:{
+  subtitle:"Calculateur de Probabilit\xe9s & Cibles",
+  nav_profiles:"1. Configurer les Profils",nav_targets:"2. Slimes Cibles",
+  nav_mutations:"3. Mutations Globales",nav_math:"Explication des Calculs",
+  sec_profiles:"Configuration des Profils",sec_targets:"Comparateur de Slimes Cibles",
+  sec_mutations:"Chances de Mutations Globales",target_n:"Cible {n}",
+  th_profile:"Profil",th_target:"Slime Cible",th_base_rarity:"Rarete de Base",
+  th_adj_rarity:"Rarete Ajustee",th_est_time:"Temps Estime",
+  th_mutation:"Mutation",th_base_chance:"Chance de Base",
+  th_a_odds:"A \xb7 Chances",th_a_timer:"A \xb7 Temps",th_b_odds:"B \xb7 Chances",th_b_timer:"B \xb7 Temps",
+  footer_updates:"Plusieurs mises \xe0 jour seront effectu\xe9es au fil du temps.",footer_date:"Derni\xe8re mise \xe0 jour : 24 mai 2025",
+  quickstart_note:"<strong>\ud83d\udca1 D\xe9marrage rapide :</strong> Renseigne ta <em>Luck actuelle</em> et ton <em>temps de roll actuel</em> (en secondes) dans les profils ci-dessous. Tous les boosts (Gold, Diamond, Void, Galaxy, Jackpot, Clover, Double Roll) sont calcul\xe9s automatiquement \u2014 pas besoin de les appliquer \xe0 la main. Ensuite, rends-toi dans l'onglet <strong>Slimes Cibles</strong> pour voir tes temps estim\xe9s.",
+  overflow_note:"<strong>\ud83c\udfaf Info :</strong> Le tag <span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span> s'affiche quand ta luck totale d\xe9passe la raret\xe9 de base \u2014 tu es alors math\xe9matiquement garanti(e) d'obtenir ce slime \xe0 chaque roll.",
+  mutation_note:"<strong>\ud83e\uddec M\xe9canique :</strong> La raret\xe9 de mutation est calcul\xe9e ainsi : <em>Raret\xe9 de Base du Slime s\xe9lectionn\xe9 \xd7 Multiplicateur de Mutation</em>. Change de cible avec les onglets ci-dessous.",
+  math_intro:"<strong>\ud83d\udcd0 Comment fonctionne le calculateur ?</strong> Cette page explique toutes les formules utilis\xe9es pour calculer tes chances et temps d'obtention.",
+  lbl_luck:"\ud83c\udf40 Luck Actuelle",
+  lbl_luck_tip:"Entre ta luck telle qu'affich\xe9e dans le jeu.\nFormats accept\xe9s : 16m, 1.5b, 300k, 2.4T\u2026\nPas besoin d'inclure les boosts, tout est calcul\xe9 ensuite.",
+  lbl_roll:"\u23f1 Temps de Roll (s)",
+  lbl_roll_tip:"Temps entre chaque roll en secondes.\nCorrespond au cooldown affich\xe9 dans le jeu.\nValeur par d\xe9faut : 3s.",
+  lbl_double:"\ud83c\udfb2 Double Roll",
+  lbl_double_tip:"Active si tu as le Double Roll d\xe9bloqu\xe9.\nCela double le nombre de rolls par cycle.",
+  lbl_jackpot:"\ud83c\udfb0 Jackpot (%)",
+  lbl_jackpot_tip:"Entre le niveau de ton Jackpot en pourcentage.\nTu peux retrouver cette valeur dans le panneau d'upgrades du jeu.\nLe jackpot applique un bonus de luck exponentiel.",
+  lbl_clover:"\ud83c\udf40 Clover (%)",
+  lbl_clover_tip:"\u26a0\ufe0f Le pourcentage de base du Clover sans am\xe9lioration est inconnu \u2014 il a \xe9t\xe9 exclu du calcul par d\xe9faut.\nSi tu le connais, n'h\xe9site pas \xe0 nous le faire savoir !",
+  lbl_upgrade_tip:"Niveau de ton upgrade {name} (0 \xe0 4).\nTu trouves ces niveaux dans le panneau d'upgrades du jeu.",
+  lbl_rpm:"Rolls/Min",lbl_rph:"Rolls/Heure",lbl_rpd:"Rolls/Jour",
+  lbl_rebirth:"Luck apr\xe8s Rebirth \xd71.82",
+  lbl_rebirth_tip:"Estimation de ta luck si tu effectues un Rebirth.\nLe multiplicateur appliqu\xe9 est \xd71.82.",
+  lbl_esp:"Esp\xe9rance de Luck",
+  lbl_esp_tip:"Ta luck effective apr\xe8s application de tous tes boosts actifs.\nC'est cette valeur qui sert de base pour calculer tes chances r\xe9elles.",
+  select_slime:"\u2014 Choisir un Slime \u2014",
+  math_sections:[
+    {title:"1. Rolls par seconde (RPS)",body:"Le nombre de rolls par seconde d\xe9pend de ton <strong>temps de roll</strong> et du <strong>Double Roll</strong>.<div class=\"formula-box\">RPS = (Double Roll ? 2 : 1) / Temps de Roll</div>Exemple : un roll toutes les 3s, sans Double Roll \u2192 <code>RPS = 1/3 \u2248 0.33</code><br>Avec Double Roll actif : <code>RPS = 2/3 \u2248 0.67</code>"},
+    {title:"2. Esp\xe9rance de Luck (Luck effective)",body:"L'esp\xe9rance est la <strong>luck r\xe9elle</strong> prise en compte dans les calculs, apr\xe8s application de tous tes boosts.<div class=\"formula-box\">Esp\xe9rance = Luck \xd7 (1 + Bonus Total)</div>Le <strong>Bonus Total</strong> est la somme de tous tes boosts :<ul><li><strong>Gold / Diamond / Void / Galaxy</strong> : chaque niveau donne un bonus multiplicateur fixe.</li><li><strong>Jackpot</strong> : bonus exponentiel calcul\xe9 comme <code>999 \xd7 (jackpot%/100)\xb3</code>. Monte tr\xe8s vite \xe0 haut niveau.</li><li><strong>Clover</strong> : bonus additif simple en pourcentage (<code>clover%/100</code>).</li></ul><div class=\"warn-box\">\u26a0\ufe0f Le pourcentage de base du Clover sans am\xe9lioration est inconnu \u2014 exclu du calcul par d\xe9faut. Si tu le connais, fais-le nous savoir !</div>"},
+    {title:"3. Raret\xe9 ajust\xe9e (chances r\xe9elles)",body:"Chaque slime a une raret\xe9 de base (ex : <code>1 in 1 000 000</code>). Ta luck divise cette raret\xe9 par ton esp\xe9rance :<div class=\"formula-box\">Raret\xe9 Ajust\xe9e = Raret\xe9 de Base / Esp\xe9rance</div>Exemple : slime \xe0 <code>1 in 1M</code>, esp\xe9rance = <code>500K</code> \u2192 Raret\xe9 ajust\xe9e = <code>1 in 2</code><br>Si l'esp\xe9rance d\xe9passe la raret\xe9 de base, le tag <span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span>"},
+    {title:"4. Temps estim\xe9 d'obtention",body:"Le temps moyen pour obtenir un slime est calcul\xe9 \xe0 partir de la raret\xe9 ajust\xe9e et du RPS :<div class=\"formula-box\">Temps moyen = Raret\xe9 Ajust\xe9e / RPS</div>Il s'agit d'une <strong>esp\xe9rance math\xe9matique</strong> : c'est le temps moyen sur un grand nombre d'essais. Tu peux l'obtenir avant ou apr\xe8s ce d\xe9lai."},
+    {title:"5. Mutations",body:"Chaque slime peut appara\xeetre avec une mutation (Normal, BIG, Shiny, HUGE\u2026). La probabilit\xe9 d'obtenir un slime mut\xe9 pr\xe9cis est :<div class=\"formula-box\">P(slime mut\xe9) = (Raret\xe9 Base \xd7 Multiplicateur Mutation) / Esp\xe9rance</div>Exemple : Slime \xe0 <code>1M</code> + mutation Shiny (<code>\xd7250</code>), esp\xe9rance <code>500K</code> :<br><code>(1M \xd7 250) / 500K = 500</code> \u2192 Raret\xe9 ajust\xe9e = <code>1 in 500</code>"},
+    {title:"6. Luck apr\xe8s Rebirth",body:"En effectuant un Rebirth, ta luck est multipli\xe9e par un facteur fixe de <strong>\xd71.82</strong>.<div class=\"formula-box\">Luck post-Rebirth = Luck actuelle \xd7 1.82</div>Cette valeur est affich\xe9e \xe0 titre indicatif pour t'aider \xe0 d\xe9cider si un Rebirth est rentable."}
+  ]
+},
+es:{
+  subtitle:"Calculadora de Probabilidades y Objetivos",
+  nav_profiles:"1. Configurar Perfiles",nav_targets:"2. Slimes Objetivo",
+  nav_mutations:"3. Mutaciones Globales",nav_math:"C\xf3mo Funciona",
+  sec_profiles:"Configuraci\xf3n de Perfiles",sec_targets:"Comparador de Slimes Objetivo",
+  sec_mutations:"Probabilidades de Mutaciones Globales",target_n:"Objetivo {n}",
+  th_profile:"Perfil",th_target:"Slime Objetivo",th_base_rarity:"Rareza Base",
+  th_adj_rarity:"Rareza Ajustada",th_est_time:"Tiempo Est.",
+  th_mutation:"Mutaci\xf3n",th_base_chance:"Probabilidad Base",
+  th_a_odds:"A \xb7 Probabilidad",th_a_timer:"A \xb7 Tiempo",th_b_odds:"B \xb7 Probabilidad",th_b_timer:"B \xb7 Tiempo",
+  footer_updates:"M\xe1s actualizaciones pr\xf3ximamente.",footer_date:"\xdaltima actualizaci\xf3n: 24 de mayo de 2025",
+  quickstart_note:"<strong>\ud83d\udca1 Inicio R\xe1pido:</strong> Ingresa tu <em>Luck actual</em> y tu <em>velocidad de roll actual</em> (en segundos) en los perfiles de abajo. Todos los boosts (Gold, Diamond, Void, Galaxy, Jackpot, Clover, Double Roll) se aplican autom\xe1ticamente \u2014 sin c\xe1lculos manuales. Luego ve a la pesta\xf1a <strong>Slimes Objetivo</strong> para ver tus tiempos estimados.",
+  overflow_note:"<strong>\ud83c\udfaf Info:</strong> El tag <span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span> aparece cuando tu luck total supera la rareza base \u2014 matem\xe1ticamente tienes garantizado obtener ese slime cada roll.",
+  mutation_note:"<strong>\ud83e\uddec Mec\xe1nica:</strong> La rareza de mutaci\xf3n se calcula como: <em>Rareza Base del Slime seleccionado \xd7 Multiplicador de Mutaci\xf3n</em>. Cambia de objetivo usando las pesta\xf1as de abajo.",
+  math_intro:"<strong>\ud83d\udcd0 \xbfC\xf3mo funciona la calculadora?</strong> Esta p\xe1gina explica todas las f\xf3rmulas utilizadas para calcular tus probabilidades y tiempos estimados.",
+  lbl_luck:"\ud83c\udf40 Luck Actual",
+  lbl_luck_tip:"Ingresa tu luck tal como aparece en el juego.\nFormatos aceptados: 16m, 1.5b, 300k, 2.4T\u2026\nNo es necesario incluir los boosts, se aplican autom\xe1ticamente.",
+  lbl_roll:"\u23f1 Velocidad de Roll (s)",
+  lbl_roll_tip:"Tiempo entre cada roll en segundos.\nCorresponde al cooldown mostrado en el juego.\nValor por defecto: 3s.",
+  lbl_double:"\ud83c\udfb2 Doble Roll",
+  lbl_double_tip:"Activa si tienes el Doble Roll desbloqueado.\nEsto duplica el n\xfamero de rolls por ciclo.",
+  lbl_jackpot:"\ud83c\udfb0 Jackpot (%)",
+  lbl_jackpot_tip:"Ingresa tu nivel de Jackpot como porcentaje.\nPuedes encontrarlo en el panel de mejoras del juego.\nEl Jackpot aplica un bonus de luck exponencial.",
+  lbl_clover:"\ud83c\udf40 Clover (%)",
+  lbl_clover_tip:"\u26a0\ufe0f El porcentaje base del Clover sin mejoras es desconocido \u2014 excluido de los c\xe1lculos por defecto.\n\xa1Si lo conoces, h\xe1znoslo saber!",
+  lbl_upgrade_tip:"Nivel de tu mejora {name} (0 a 4).\nPuedes encontrarlo en el panel de mejoras del juego.",
+  lbl_rpm:"Rolls/Min",lbl_rph:"Rolls/Hora",lbl_rpd:"Rolls/D\xeda",
+  lbl_rebirth:"Luck tras Renacimiento \xd71.82",
+  lbl_rebirth_tip:"Luck estimada si realizas un Renacimiento.\nEl multiplicador aplicado es \xd71.82.",
+  lbl_esp:"Luck Esperada",
+  lbl_esp_tip:"Tu luck efectiva tras aplicar todos tus boosts activos.\nEste valor es la base para calcular tus probabilidades reales.",
+  select_slime:"\u2014 Seleccionar Slime \u2014",
+  math_sections:[
+    {title:"1. Rolls por Segundo (RPS)",body:"El n\xfamero de rolls por segundo depende de tu <strong>velocidad de roll</strong> y el <strong>Doble Roll</strong>.<div class=\"formula-box\">RPS = (Doble Roll ? 2 : 1) / Velocidad de Roll</div>Ejemplo: un roll cada 3s, sin Doble Roll \u2192 <code>RPS = 1/3 \u2248 0.33</code><br>Con Doble Roll activo: <code>RPS = 2/3 \u2248 0.67</code>"},
+    {title:"2. Luck Esperada (Luck Efectiva)",body:"La Luck esperada es tu <strong>luck real</strong> usada en todos los c\xe1lculos, tras aplicar todos los multiplicadores de boost.<div class=\"formula-box\">Luck Esperada = Luck \xd7 (1 + Bonus Total)</div>El <strong>Bonus Total</strong> es la suma de todos tus boosts:<ul><li><strong>Gold / Diamond / Void / Galaxy</strong>: cada nivel da un bonus multiplicador fijo.</li><li><strong>Jackpot</strong>: bonus exponencial calculado como <code>999 \xd7 (jackpot%/100)\xb3</code>. Escala muy r\xe1pido en niveles altos.</li><li><strong>Clover</strong>: bonus aditivo simple en porcentaje (<code>clover%/100</code>).</li></ul><div class=\"warn-box\">\u26a0\ufe0f El porcentaje base del Clover sin mejoras es desconocido \u2014 excluido por defecto. \xa1Si lo conoces, h\xe1znoslo saber!</div>"},
+    {title:"3. Rareza Ajustada (Probabilidades Reales)",body:"Cada slime tiene una rareza base (ej. <code>1 in 1,000,000</code>). Tu luck divide esa rareza:<div class=\"formula-box\">Rareza Ajustada = Rareza Base / Luck Esperada</div>Ejemplo: slime en <code>1 in 1M</code>, luck esperada = <code>500K</code> \u2192 Rareza ajustada = <code>1 in 2</code><br>Si tu luck supera la rareza base, aparece <span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span>"},
+    {title:"4. Tiempo Estimado de Obtenci\xf3n",body:"El tiempo promedio para obtener un slime se calcula a partir de la rareza ajustada y los rolls por segundo:<div class=\"formula-box\">Tiempo Promedio = Rareza Ajustada / RPS</div>Esto es una <strong>esperanza matem\xe1tica</strong>: el tiempo promedio en muchos intentos. Puedes obtenerlo antes o despu\xe9s."},
+    {title:"5. Mutaciones",body:"Cada slime puede aparecer con una mutaci\xf3n (Normal, BIG, Shiny, HUGE\u2026). La probabilidad de un slime mutado espec\xedfico es:<div class=\"formula-box\">P(slime mutado) = (Rareza Base \xd7 Multiplicador de Mutaci\xf3n) / Luck Esperada</div>Ejemplo: slime con rareza <code>1M</code> + Shiny (<code>\xd7250</code>), luck esperada <code>500K</code>:<br><code>(1M \xd7 250) / 500K = 500</code> \u2192 Rareza ajustada = <code>1 in 500</code>"},
+    {title:"6. Luck Tras Renacimiento",body:"Realizar un Renacimiento multiplica tu luck por un factor fijo de <strong>\xd71.82</strong>.<div class=\"formula-box\">Luck Post-Renacimiento = Luck Actual \xd7 1.82</div>Este valor se muestra como referencia para ayudarte a decidir si un Renacimiento vale la pena."}
+  ]
+},
+id:{
+  subtitle:"Kalkulator Probabilitas & Target",
+  nav_profiles:"1. Konfigurasi Profil",nav_targets:"2. Target Slime",
+  nav_mutations:"3. Mutasi Global",nav_math:"Cara Kerja",
+  sec_profiles:"Konfigurasi Profil",sec_targets:"Perbandingan Target Slime",
+  sec_mutations:"Peluang Mutasi Global",target_n:"Target {n}",
+  th_profile:"Profil",th_target:"Target Slime",th_base_rarity:"Kelangkaan Dasar",
+  th_adj_rarity:"Kelangkaan Disesuaikan",th_est_time:"Est. Waktu",
+  th_mutation:"Mutasi",th_base_chance:"Peluang Dasar",
+  th_a_odds:"A \xb7 Peluang",th_a_timer:"A \xb7 Waktu",th_b_odds:"B \xb7 Peluang",th_b_timer:"B \xb7 Waktu",
+  footer_updates:"Pembaruan lebih lanjut akan datang.",footer_date:"Terakhir diperbarui: 24 Mei 2025",
+  quickstart_note:"<strong>\ud83d\udca1 Mulai Cepat:</strong> Masukkan <em>Luck saat ini</em> dan <em>kecepatan roll saat ini</em> (dalam detik) di profil di bawah. Semua boost (Gold, Diamond, Void, Galaxy, Jackpot, Clover, Double Roll) diterapkan secara otomatis \u2014 tidak perlu perhitungan manual. Lalu buka tab <strong>Target Slime</strong> untuk melihat estimasi waktumu.",
+  overflow_note:"<strong>\ud83c\udfaf Info:</strong> Tag <span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span> muncul ketika luck totalmu melebihi kelangkaan dasar \u2014 secara matematis kamu dijamin mendapatkan slime tersebut setiap roll.",
+  mutation_note:"<strong>\ud83e\uddec Mekanisme:</strong> Kelangkaan mutasi dihitung sebagai: <em>Kelangkaan Dasar Slime yang dipilih \xd7 Pengali Mutasi</em>. Ganti target menggunakan tab di bawah.",
+  math_intro:"<strong>\ud83d\udcd0 Bagaimana kalkulator ini bekerja?</strong> Halaman ini menjelaskan semua rumus yang digunakan untuk menghitung peluang dan estimasi waktu.",
+  lbl_luck:"\ud83c\udf40 Luck Saat Ini",
+  lbl_luck_tip:"Masukkan luck seperti yang ditampilkan di game.\nFormat yang diterima: 16m, 1.5b, 300k, 2.4T\u2026\nTidak perlu menyertakan boost \u2014 akan dihitung otomatis.",
+  lbl_roll:"\u23f1 Kecepatan Roll (s)",
+  lbl_roll_tip:"Waktu antar roll dalam detik.\nSesuai dengan cooldown yang ditampilkan di game.\nNilai default: 3s.",
+  lbl_double:"\ud83c\udfb2 Double Roll",
+  lbl_double_tip:"Aktifkan jika Double Roll sudah dibuka.\nIni menggandakan jumlah roll per siklus.",
+  lbl_jackpot:"\ud83c\udfb0 Jackpot (%)",
+  lbl_jackpot_tip:"Masukkan level Jackpot dalam persentase.\nBisa ditemukan di panel upgrade dalam game.\nJackpot memberikan bonus luck eksponensial.",
+  lbl_clover:"\ud83c\udf40 Clover (%)",
+  lbl_clover_tip:"\u26a0\ufe0f Persentase dasar Clover tanpa upgrade tidak diketahui \u2014 dikecualikan dari perhitungan secara default.\nJika kamu tahu nilainya, beri tahu kami!",
+  lbl_upgrade_tip:"Level upgrade {name} (0 hingga 4).\nBisa ditemukan di panel upgrade dalam game.",
+  lbl_rpm:"Roll/Menit",lbl_rph:"Roll/Jam",lbl_rpd:"Roll/Hari",
+  lbl_rebirth:"Luck setelah Rebirth \xd71.82",
+  lbl_rebirth_tip:"Estimasi luck jika kamu melakukan Rebirth.\nPengali yang diterapkan adalah \xd71.82.",
+  lbl_esp:"Luck yang Diharapkan",
+  lbl_esp_tip:"Luck efektifmu setelah semua boost aktif diterapkan.\nNilai ini digunakan sebagai dasar semua perhitungan probabilitas.",
+  select_slime:"\u2014 Pilih Slime \u2014",
+  math_sections:[
+    {title:"1. Roll per Detik (RPS)",body:"Jumlah roll per detik bergantung pada <strong>kecepatan roll</strong> dan <strong>Double Roll</strong>.<div class=\"formula-box\">RPS = (Double Roll ? 2 : 1) / Kecepatan Roll</div>Contoh: satu roll setiap 3 detik, tanpa Double Roll \u2192 <code>RPS = 1/3 \u2248 0.33</code><br>Dengan Double Roll aktif: <code>RPS = 2/3 \u2248 0.67</code>"},
+    {title:"2. Luck yang Diharapkan (Luck Efektif)",body:"Luck yang diharapkan adalah <strong>luck nyata</strong> yang digunakan dalam semua perhitungan, setelah semua pengali boost diterapkan.<div class=\"formula-box\">Luck Diharapkan = Luck \xd7 (1 + Total Bonus)</div><strong>Total Bonus</strong> adalah jumlah dari semua boostmu:<ul><li><strong>Gold / Diamond / Void / Galaxy</strong>: setiap level memberikan bonus pengali tetap.</li><li><strong>Jackpot</strong>: bonus eksponensial dihitung sebagai <code>999 \xd7 (jackpot%/100)\xb3</code>. Skala sangat cepat di level tinggi.</li><li><strong>Clover</strong>: bonus persentase aditif sederhana (<code>clover%/100</code>).</li></ul><div class=\"warn-box\">\u26a0\ufe0f Persentase dasar Clover tanpa upgrade tidak diketahui \u2014 dikecualikan secara default. Jika kamu tahu nilainya, beri tahu kami!</div>"},
+    {title:"3. Kelangkaan Disesuaikan (Peluang Nyata)",body:"Setiap slime memiliki kelangkaan dasar (mis. <code>1 in 1.000.000</code>). Luckmu membagi kelangkaan itu:<div class=\"formula-box\">Kelangkaan Disesuaikan = Kelangkaan Dasar / Luck Diharapkan</div>Contoh: slime di <code>1 in 1M</code>, luck diharapkan = <code>500K</code> \u2192 Kelangkaan disesuaikan = <code>1 in 2</code><br>Jika luck melebihi kelangkaan dasar, tag <span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span>"},
+    {title:"4. Estimasi Waktu untuk Mendapatkan",body:"Waktu rata-rata untuk mendapatkan slime dihitung dari kelangkaan yang disesuaikan dan RPS:<div class=\"formula-box\">Waktu Rata-rata = Kelangkaan Disesuaikan / RPS</div>Ini adalah <strong>ekspektasi matematis</strong>: waktu rata-rata dalam banyak percobaan. Kamu bisa mendapatkannya lebih cepat atau lebih lambat."},
+    {title:"5. Mutasi",body:"Setiap slime bisa muncul dengan mutasi (Normal, BIG, Shiny, HUGE\u2026). Probabilitas mendapatkan slime bermutasi tertentu adalah:<div class=\"formula-box\">P(slime bermutasi) = (Kelangkaan Dasar \xd7 Pengali Mutasi) / Luck Diharapkan</div>Contoh: Slime dengan kelangkaan <code>1M</code> + mutasi Shiny (<code>\xd7250</code>), luck diharapkan <code>500K</code>:<br><code>(1M \xd7 250) / 500K = 500</code> \u2192 Kelangkaan disesuaikan = <code>1 in 500</code>"},
+    {title:"6. Luck Setelah Rebirth",body:"Melakukan Rebirth mengalikan luckmu dengan faktor tetap <strong>\xd71.82</strong>.<div class=\"formula-box\">Luck Pasca-Rebirth = Luck Saat Ini \xd7 1.82</div>Nilai ini ditampilkan sebagai referensi untuk membantu memutuskan apakah Rebirth sepadan."}
+  ]
+},
+ja:{
+  subtitle:"\u78ba\u7387\u30fb\u30bf\u30fc\u30b2\u30c3\u30c8\u8a08\u7b97\u6a5f",
+  nav_profiles:"1. \u30d7\u30ed\u30d5\u30a3\u30fc\u30eb\u8a2d\u5b9a",nav_targets:"2. \u30bf\u30fc\u30b2\u30c3\u30c8\u30b9\u30e9\u30a4\u30e0",
+  nav_mutations:"3. \u30b0\u30ed\u30fc\u30d0\u30eb\u7a81\u7136\u5909\u7570",nav_math:"\u8a08\u7b97\u306e\u4ed5\u7d44\u307f",
+  sec_profiles:"\u30d7\u30ed\u30d5\u30a3\u30fc\u30eb\u8a2d\u5b9a",sec_targets:"\u30bf\u30fc\u30b2\u30c3\u30c8\u30b9\u30e9\u30a4\u30e0\u6bd4\u8f03",
+  sec_mutations:"\u30b0\u30ed\u30fc\u30d0\u30eb\u7a81\u7136\u5909\u7570\u306e\u78ba\u7387",target_n:"\u30bf\u30fc\u30b2\u30c3\u30c8 {n}",
+  th_profile:"\u30d7\u30ed\u30d5\u30a3\u30fc\u30eb",th_target:"\u30bf\u30fc\u30b2\u30c3\u30c8\u30b9\u30e9\u30a4\u30e0",th_base_rarity:"\u57fa\u672c\u30ec\u30a2\u30ea\u30c6\u30a3",
+  th_adj_rarity:"\u8abf\u6574\u6e08\u307f\u30ec\u30a2\u30ea\u30c6\u30a3",th_est_time:"\u63a8\u5b9a\u6642\u9593",
+  th_mutation:"\u7a81\u7136\u5909\u7570",th_base_chance:"\u57fa\u672c\u78ba\u7387",
+  th_a_odds:"A \xb7 \u78ba\u7387",th_a_timer:"A \xb7 \u6642\u9593",th_b_odds:"B \xb7 \u78ba\u7387",th_b_timer:"B \xb7 \u6642\u9593",
+  footer_updates:"\u4eca\u5f8c\u3082\u66f4\u65b0\u3092\u4e88\u5b9a\u3057\u3066\u3044\u307e\u3059\u3002",footer_date:"\u6700\u7d42\u66f4\u65b0\uff1a2025\u5e745\u670824\u65e5",
+  quickstart_note:"<strong>\ud83d\udca1 \u30af\u30a4\u30c3\u30af\u30b9\u30bf\u30fc\u30c8\uff1a</strong>\u4ee5\u4e0b\u306e\u30d7\u30ed\u30d5\u30a3\u30fc\u30eb\u306b<em>\u73fe\u5728\u306eLuck</em>\u3068<em>\u73fe\u5728\u306e\u30ed\u30fc\u30eb\u901f\u5ea6</em>\uff08\u79d2\uff09\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u3059\u3079\u3066\u306e\u30d6\u30fc\u30b9\u30c8\uff08Gold\u3001Diamond\u3001Void\u3001Galaxy\u3001Jackpot\u3001Clover\u3001Double Roll\uff09\u306f\u81ea\u52d5\u7684\u306b\u8a08\u7b97\u3055\u308c\u307e\u3059\u3002\u6b21\u306b<strong>\u30bf\u30fc\u30b2\u30c3\u30c8\u30b9\u30e9\u30a4\u30e0</strong>\u30bf\u30d6\u3067\u63a8\u5b9a\u6642\u9593\u3092\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+  overflow_note:"<strong>\ud83c\udfaf \u60c5\u5831\uff1a</strong>\u30c8\u30fc\u30bf\u30ebLuck\u304c\u57fa\u672c\u30ec\u30a2\u30ea\u30c6\u30a3\u3092\u8d85\u3048\u308b\u3068<span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span>\u30bf\u30b0\u304c\u8868\u793a\u3055\u308c\u307e\u3059 \u2014 \u305d\u306e\u30b9\u30e9\u30a4\u30e0\u306f\u6bce\u56de\u306e\u30ed\u30fc\u30eb\u3067\u5fc5\u305a\u5165\u624b\u3067\u304d\u307e\u3059\u3002",
+  mutation_note:"<strong>\ud83e\uddec \u4ed5\u7d44\u307f\uff1a</strong>\u7a81\u7136\u5909\u7570\u306e\u30ec\u30a2\u30ea\u30c6\u30a3\u306f\u3001<em>\u9078\u629e\u3057\u305f\u30bf\u30fc\u30b2\u30c3\u30c8\u30b9\u30e9\u30a4\u30e0\u306e\u57fa\u672c\u30ec\u30a2\u30ea\u30c6\u30a3 \xd7 \u7a81\u7136\u5909\u7570\u306e\u500d\u7387</em>\u3068\u3057\u3066\u8a08\u7b97\u3055\u308c\u307e\u3059\u3002\u4e0b\u306e\u30bf\u30d6\u3067\u30bf\u30fc\u30b2\u30c3\u30c8\u3092\u5207\u308a\u66ff\u3048\u3066\u304f\u3060\u3055\u3044\u3002",
+  math_intro:"<strong>\ud83d\udcd0 \u8a08\u7b97\u6a5f\u306f\u3069\u306e\u3088\u3046\u306b\u6a5f\u80fd\u3057\u307e\u3059\u304b\uff1f</strong>\u3053\u306e\u30da\u30fc\u30b8\u3067\u306f\u3001\u78ba\u7387\u3068\u63a8\u5b9a\u6642\u9593\u3092\u8a08\u7b97\u3059\u308b\u305f\u3081\u306b\u4f7f\u7528\u3055\u308c\u308b\u3059\u3079\u3066\u306e\u6570\u5f0f\u3092\u8aac\u660e\u3057\u307e\u3059\u3002",
+  lbl_luck:"\ud83c\udf40 \u73fe\u5728\u306eLuck",
+  lbl_luck_tip:"\u30b2\u30fc\u30e0\u306b\u8868\u793a\u3055\u308c\u3066\u3044\u308bLuck\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002\n\u4f7f\u7528\u53ef\u80fd\u306a\u5f62\u5f0f\uff1a16m\u30011.5b\u3001300k\u30012.4T\u2026\n\u30d6\u30fc\u30b9\u30c8\u306f\u542b\u3081\u306a\u304f\u3066\u5927\u4e08\u592b\u3067\u3059 \u2014 \u81ea\u52d5\u7684\u306b\u8a08\u7b97\u3055\u308c\u307e\u3059\u3002",
+  lbl_roll:"\u23f1 \u30ed\u30fc\u30eb\u901f\u5ea6 (\u79d2)",
+  lbl_roll_tip:"\u5404\u30ed\u30fc\u30eb\u9593\u306e\u6642\u9593\uff08\u79d2\uff09\u3002\n\u30b2\u30fc\u30e0\u306b\u8868\u793a\u3055\u308c\u3066\u3044\u308b\u30af\u30fc\u30eb\u30c0\u30a6\u30f3\u306b\u5bfe\u5fdc\u3057\u307e\u3059\u3002\n\u30c7\u30d5\u30a9\u30eb\u30c8\u5024\uff1a3\u79d2\u3002",
+  lbl_double:"\ud83c\udfb2 \u30c0\u30d6\u30eb\u30ed\u30fc\u30eb",
+  lbl_double_tip:"\u30c0\u30d6\u30eb\u30ed\u30fc\u30eb\u304c\u89e3\u653e\u3055\u308c\u3066\u3044\u308b\u5834\u5408\u306b\u6709\u52b9\u306b\u3057\u3066\u304f\u3060\u3055\u3044\u3002\n1\u30b5\u30a4\u30af\u30eb\u306e\u30ed\u30fc\u30eb\u6570\u304c2\u500d\u306b\u306a\u308a\u307e\u3059\u3002",
+  lbl_jackpot:"\ud83c\udfb0 \u30b8\u30e3\u30c3\u30af\u30dd\u30c3\u30c8 (%)",
+  lbl_jackpot_tip:"\u30b8\u30e3\u30c3\u30af\u30dd\u30c3\u30c8\u30ec\u30d9\u30eb\u3092\u30d1\u30fc\u30bb\u30f3\u30c8\u3067\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002\n\u30b2\u30fc\u30e0\u306e\u30a2\u30c3\u30d7\u30b0\u30ec\u30fc\u30c9\u30d1\u30cd\u30eb\u3067\u78ba\u8a8d\u3067\u304d\u307e\u3059\u3002\n\u6307\u6570\u95a2\u6570\u7684\u306aLuck\u30dc\u30fc\u30ca\u30b9\u3092\u9069\u7528\u3057\u307e\u3059\u3002",
+  lbl_clover:"\ud83c\udf40 \u30af\u30ed\u30fc\u30d0\u30fc (%)",
+  lbl_clover_tip:"\u26a0\ufe0f \u30a2\u30c3\u30d7\u30b0\u30ec\u30fc\u30c9\u306a\u3057\u306e\u30af\u30ed\u30fc\u30d0\u30fc\u306e\u57fa\u672c\u30d1\u30fc\u30bb\u30f3\u30c8\u306f\u4e0d\u660e \u2014 \u30c7\u30d5\u30a9\u30eb\u30c8\u3067\u306f\u8a08\u7b97\u304b\u3089\u9664\u5916\u3055\u308c\u3066\u3044\u307e\u3059\u3002\n\u304b\u305e\u77e5\u308a\u306e\u65b9\u306f\u304a\u77e5\u3089\u305b\u304f\u3060\u3055\u3044\uff01",
+  lbl_upgrade_tip:"{name}\u30a2\u30c3\u30d7\u30b0\u30ec\u30fc\u30c9\u306e\u30ec\u30d9\u30eb\uff080\uff5e4\uff09\u3002\n\u30b2\u30fc\u30e0\u306e\u30a2\u30c3\u30d7\u30b0\u30ec\u30fc\u30c9\u30d1\u30cd\u30eb\u3067\u78ba\u8a8d\u3067\u304d\u307e\u3059\u3002",
+  lbl_rpm:"\u30ed\u30fc\u30eb/\u5206",lbl_rph:"\u30ed\u30fc\u30eb/\u6642",lbl_rpd:"\u30ed\u30fc\u30eb/\u65e5",
+  lbl_rebirth:"Rebirth\u5f8cLuck \xd71.82",
+  lbl_rebirth_tip:"Rebirth\u3092\u5b9f\u884c\u3057\u305f\u5834\u5408\u306eLuck\u306e\u63a8\u5b9a\u5024\u3002\n\u9069\u7528\u3055\u308c\u308b\u500d\u7387\u306f\xd71.82\u3067\u3059\u3002",
+  lbl_esp:"\u671f\u5f85Luck",
+  lbl_esp_tip:"\u3059\u3079\u3066\u306e\u30a2\u30af\u30c6\u30a3\u30d6\u306a\u30d6\u30fc\u30b9\u30c8\u3092\u9069\u7528\u3057\u305f\u5f8c\u306e\u5b9f\u52b9Luck\u3002\n\u3053\u306e\u5024\u304c\u3059\u3079\u3066\u306e\u78ba\u7387\u8a08\u7b97\u306e\u57fa\u6e96\u3068\u306a\u308a\u307e\u3059\u3002",
+  select_slime:"\u2014 \u30b9\u30e9\u30a4\u30e0\u3092\u9078\u629e \u2014",
+  math_sections:[
+    {title:"1. \u6bce\u79d2\u30ed\u30fc\u30eb\u6570 (RPS)",body:"\u6bce\u79d2\u306e\u30ed\u30fc\u30eb\u6570\u306f<strong>\u30ed\u30fc\u30eb\u901f\u5ea6</strong>\u3068<strong>\u30c0\u30d6\u30eb\u30ed\u30fc\u30eb</strong>\u306b\u4f9d\u5b58\u3057\u307e\u3059\u3002<div class=\"formula-box\">RPS = (\u30c0\u30d6\u30eb\u30ed\u30fc\u30eb ? 2 : 1) / \u30ed\u30fc\u30eb\u901f\u5ea6</div>\u4f8b\uff1a3\u79d2\u3054\u3068\u306b1\u30ed\u30fc\u30eb\u3001\u30c0\u30d6\u30eb\u30ed\u30fc\u30eb\u306a\u3057 \u2192 <code>RPS = 1/3 \u2248 0.33</code><br>\u30c0\u30d6\u30eb\u30ed\u30fc\u30eb\u6709\u52b9\u6642\uff1a<code>RPS = 2/3 \u2248 0.67</code>"},
+    {title:"2. \u671f\u5f85Luck\uff08\u5b9f\u52b9Luck\uff09",body:"\u671f\u5f85Luck\u306f\u3001\u3059\u3079\u3066\u306e\u30d6\u30fc\u30b9\u30c8\u500d\u7387\u3092\u9069\u7528\u3057\u305f\u5f8c\u306e\u8a08\u7b97\u3067\u4f7f\u7528\u3055\u308c\u308b<strong>\u5b9f\u969bLuck</strong>\u3067\u3059\u3002<div class=\"formula-box\">\u671f\u5f85Luck = Luck \xd7 (1 + \u5408\u8a08\u30dc\u30fc\u30ca\u30b9)</div><strong>\u5408\u8a08\u30dc\u30fc\u30ca\u30b9</strong>\u306f\u3059\u3079\u3066\u306e\u30d6\u30fc\u30b9\u30c8\u306e\u5408\u8a08\u3067\u3059\uff1a<ul><li><strong>Gold / Diamond / Void / Galaxy</strong>\uff1a\u5404\u30ec\u30d9\u30eb\u3067\u56fa\u5b9a\u306e\u500d\u7387\u30dc\u30fc\u30ca\u30b9\u304c\u4ed8\u4e0e\u3055\u308c\u307e\u3059\u3002</li><li><strong>\u30b8\u30e3\u30c3\u30af\u30dd\u30c3\u30c8</strong>\uff1a<code>999 \xd7 (jackpot%/100)\xb3</code>\u3068\u3057\u3066\u8a08\u7b97\u3055\u308c\u308b\u6307\u6570\u30dc\u30fc\u30ca\u30b9\u3002\u9ad8\u30ec\u30d9\u30eb\u3067\u6025\u6fc0\u306b\u4e0a\u6607\u3057\u307e\u3059\u3002</li><li><strong>\u30af\u30ed\u30fc\u30d0\u30fc</strong>\uff1a\u30b7\u30f3\u30d7\u30eb\u306a\u52a0\u7b97\u30d1\u30fc\u30bb\u30f3\u30c8\u30dc\u30fc\u30ca\u30b9\uff08<code>clover%/100</code>\uff09\u3002</li></ul><div class=\"warn-box\">\u26a0\ufe0f \u30a2\u30c3\u30d7\u30b0\u30ec\u30fc\u30c9\u306a\u3057\u306e\u30af\u30ed\u30fc\u30d0\u30fc\u306e\u57fa\u672c\u30d1\u30fc\u30bb\u30f3\u30c8\u306f\u4e0d\u660e \u2014 \u30c7\u30d5\u30a9\u30eb\u30c8\u3067\u306f\u8a08\u7b97\u304b\u3089\u9664\u5916\u3055\u308c\u3066\u3044\u307e\u3059\u3002\u304a\u77e5\u308a\u306e\u65b9\u306f\u304a\u77e5\u3089\u305b\u304f\u3060\u3055\u3044\uff01</div>"},
+    {title:"3. \u8abf\u6574\u6e08\u307f\u30ec\u30a2\u30ea\u30c6\u30a3\uff08\u5b9f\u969b\u306e\u78ba\u7387\uff09",body:"\u5404\u30b9\u30e9\u30a4\u30e0\u306b\u306f\u57fa\u672c\u30ec\u30a2\u30ea\u30c6\u30a3\u304c\u3042\u308a\u307e\u3059\uff08\u4f8b\uff1a<code>1 in 1,000,000</code>\uff09\u3002\u671f\u5f85Luck\u3067\u305d\u306e\u30ec\u30a2\u30ea\u30c6\u30a3\u3092\u5272\u308a\u307e\u3059\uff1a<div class=\"formula-box\">\u8abf\u6574\u6e08\u307f\u30ec\u30a2\u30ea\u30c6\u30a3 = \u57fa\u672c\u30ec\u30a2\u30ea\u30c6\u30a3 / \u671f\u5f85Luck</div>\u4f8b\uff1a<code>1 in 1M</code>\u306e\u30b9\u30e9\u30a4\u30e0\u3001\u671f\u5f85Luck = <code>500K</code> \u2192 \u8abf\u6574\u6e08\u307f\u30ec\u30a2\u30ea\u30c6\u30a3 = <code>1 in 2</code><br>\u671f\u5f85Luck\u304c\u57fa\u672c\u30ec\u30a2\u30ea\u30c6\u30a3\u3092\u8d85\u3048\u308b\u3068<span style=\"background:rgba(239,68,68,.15);color:#f87171;padding:2px 6px;border-radius:4px;font-weight:800;font-size:12px;\">OVERFLOW</span>"},
+    {title:"4. \u63a8\u5b9a\u53d6\u5f97\u6642\u9593",body:"\u30b9\u30e9\u30a4\u30e0\u3092\u5165\u624b\u3059\u308b\u307e\u3067\u306e\u5e73\u5747\u6642\u9593\u306f\u3001\u8abf\u6574\u6e08\u307f\u30ec\u30a2\u30ea\u30c6\u30a3\u3068RPS\u304b\u3089\u8a08\u7b97\u3055\u308c\u307e\u3059\uff1a<div class=\"formula-box\">\u5e73\u5747\u6642\u9593 = \u8abf\u6574\u6e08\u307f\u30ec\u30a2\u30ea\u30c6\u30a3 / RPS</div>\u3053\u308c\u306f<strong>\u6570\u5b66\u7684\u671f\u5f85\u5024</strong>\u3067\u3059\uff1a\u591a\u304f\u306e\u8a66\u884c\u3067\u306e\u5e73\u5747\u6642\u9593\u3002\u305d\u308c\u3088\u308a\u65e9\u304f\u3082\u9045\u304f\u3082\u5165\u624b\u3067\u304d\u307e\u3059\u3002"},
+    {title:"5. \u7a81\u7136\u5909\u7570",body:"\u5404\u30b9\u30e9\u30a4\u30e0\u306f\u7a81\u7136\u5909\u7570\u4ed8\u304d\u3067\u51fa\u73fe\u3059\u308b\u3053\u3068\u304c\u3042\u308a\u307e\u3059\uff08Normal\u3001BIG\u3001Shiny\u3001HUGE\u2026\uff09\u3002\u7279\u5b9a\u306e\u7a81\u7136\u5909\u7570\u30b9\u30e9\u30a4\u30e0\u3092\u5165\u624b\u3059\u308b\u78ba\u7387\u306f\uff1a<div class=\"formula-box\">P(\u7a81\u7136\u5909\u7570\u30b9\u30e9\u30a4\u30e0) = (\u57fa\u672c\u30ec\u30a2\u30ea\u30c6\u30a3 \xd7 \u7a81\u7136\u5909\u7570\u500d\u7387) / \u671f\u5f85Luck</div>\u4f8b\uff1a\u30ec\u30a2\u30ea\u30c6\u30a3<code>1M</code>\u306e\u30b9\u30e9\u30a4\u30e0 + Shiny\u7a81\u7136\u5909\u7570\uff08<code>\xd7250</code>\uff09\u3001\u671f\u5f85Luck <code>500K</code>\uff1a<br><code>(1M \xd7 250) / 500K = 500</code> \u2192 \u8abf\u6574\u6e08\u307f\u30ec\u30a2\u30ea\u30c6\u30a3 = <code>1 in 500</code>"},
+    {title:"6. Rebirth\u5f8c\u306eLuck",body:"Rebirth\u3092\u5b9f\u884c\u3059\u308b\u3068\u3001Luck\u304c\u56fa\u5b9a\u4fc2\u6570<strong>\xd71.82</strong>\u3067\u4e57\u7b97\u3055\u308c\u307e\u3059\u3002<div class=\"formula-box\">Rebirth\u5f8cLuck = \u73fe\u5728\u306eLuck \xd7 1.82</div>\u3053\u306e\u5024\u306f\u3001Rebirth\u304c\u304a\u5f97\u304b\u3069\u3046\u304b\u5224\u65ad\u3059\u308b\u305f\u3081\u306e\u53c2\u8003\u3068\u3057\u3066\u8868\u793a\u3055\u308c\u307e\u3059\u3002"}
+  ]
+}
+};
+
+/* ====================================================
+   GAME DATA
+==================================================== */
+const SLIMES=[["Goopy",3],["Sunset",5],["Fin",8],["Leafy",11],["Meow",35],["Glo",57],["Buggy",103],["Scorchy",160],["Brutis",263],["Frankenslime",415],["Orca",719],["Spike",1260],["Axolotl",2390],["Spidey",4270],["Mushy",7770],["Rocky",13900],["Lucky",21500],["Stump",35900],["Pondy",53800],["Crafty",57400],["Icy",86100],["Orbit",126000],["Aegis",215000],["Wicked",326000],["Thorn",330000],["King",538000],["Guest",861000],["Ninja",1260000],["Buzz",2150000],["Stormy",3070000],["Geode",3110000],["Bucky",4780000],["Pokey",7180000],["SlimeSlime",10700000],["Unicorn",17900000],["Wizzy",26900000],["Petal",39100000],["SlimeSlimeSlime",42900000],["Shelly",61500000],["Derpy",89700000],["Octo",134000000],["Puffy",195000000],["Halo",195000000],["Bomber",307000000],["UFO",478000000],["Witchy",718000000],["Blackhole",1070000000],["Ember",1720000000],["Astro",2470000000],["Pumpkin",2770000000],["Ouchy",4390000000],["Sharky",6470000000],["Dino",10100000000],["Sunny",11800000000],["Monke",15300000000],["Prickly",23900000000],["Zoomy",34200000000],["Waxle",50100000000],["Drakey",74300000000],["Germy",133000000000],["Palmy",172000000000],["Melly",237000000000],["Snazzy",269000000000],["Bemmy",414000000000],["Mato",673000000000],["Frosty",1070000000000],["Pouchy",1720000000000],["Hoppity",2690000000000],["Sweetle",3500000000000],["Shady",3990000000000],["Galaxy",6950000000000],["Painty",11300000000000],["Patty",18700000000000],["Broclee",28700000000000],["Meaty",43000000000000],["Zappy",67300000000000],["Bacon Hair",107000000000000],["Cow",168000000000000],["CowBoy",269000000000000],["Cyber",420000000000000],["Mossy",1140000000000000]];
+const MUTATIONS=[["Normal",1],["BIG",100],["Shiny",250],["HUGE",1000],["Inverted",2500],["Shiny BIG",25000],["Shiny HUGE",250000],["BIG Inverted",250000],["Shiny Inverted",625000],["HUGE Inverted",2500000],["Shiny BIG Inverted",62500000],["Shiny HUGE Inverted",625000000]];
+const GOLD=[[0,0],[3,10],[3,9],[3,8],[4,8]];
+const DIAMOND=[[0,0],[33,100],[33,90],[33,75],[45,75]];
+const VOID=[[0,0],[333,1000],[333,950],[333,900],[435,900]];
+const GALAXY_T=[[0,0],[1666,5000],[1666,4750],[1666,4500],[2165,4500]];
+const PROFS=['A','B'];
+
+/* ====================================================
+   STATE
+==================================================== */
+const S={
+  A:{luck:'',rollSpeed:3,doubleRoll:false,jackpot:0,clover:0,gold:0,diamond:0,void:0,galaxy:0,slimes:Array(5).fill('')},
+  B:{luck:'',rollSpeed:3,doubleRoll:false,jackpot:0,clover:0,gold:0,diamond:0,void:0,galaxy:0,slimes:Array(5).fill('')}
+};
+let currentMutTarget=0;
+let currentLang='en';
+
+/* ====================================================
+   HELPERS
+==================================================== */
+function parseLuck(v){if(!v||v==='')return 0;const s=String(v).trim().toUpperCase();const n=parseFloat(s);if(s.endsWith('SX'))return n*1e21;if(s.endsWith('QN'))return n*1e18;if(s.endsWith('QD'))return n*1e15;if(s.endsWith('T'))return n*1e12;if(s.endsWith('B'))return n*1e9;if(s.endsWith('M'))return n*1e6;if(s.endsWith('K'))return n*1e3;return isNaN(n)?0:n;}
+function fmt(n){if(!n||n<=0)return'0';const tiers=[[1e21,'Sx'],[1e18,'Qn'],[1e15,'Qd'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];for(const[t,s]of tiers){if(n>=t){const v=n/t;const r=v>=10?Math.round(v):Math.round(v*10)/10;return r+s;}}return Math.round(n).toString();}
+function fmtTime(s){if(!isFinite(s)||s<0)return'---';if(s<60)return Math.round(s)+'s';if(s<3600)return Math.round(s/60*10)/10+'m';if(s<86400)return Math.round(s/3600*10)/10+'h';return Math.round(s/86400*10)/10+'d';}
+function bonus(table,lvl){if(!lvl)return 0;const[m,n]=table[lvl];return(m-1)/n;}
+function esperance(p){const luck=parseLuck(p.luck);if(!luck)return 0;const b=bonus(GOLD,p.gold)+bonus(DIAMOND,p.diamond)+bonus(VOID,p.void)+bonus(GALAXY_T,p.galaxy)+999*Math.pow(p.jackpot/100,3)+(p.clover/100);return luck*(1+b);}
+function rebirthLuck(p){return parseLuck(p.luck)*1.82;}
+function rps(p){return(p.doubleRoll?2:1)/p.rollSpeed;}
+function slimeRarity(name){const s=SLIMES.find(([n])=>n===name);return s?s[1]:null;}
+function tierClass(r){if(r<100)return'tier0';if(r<10000)return'tier1';if(r<1e6)return'tier2';if(r<1e9)return'tier3';if(r<1e12)return'tier4';if(r<1e15)return'tier5';return'tier6';}
+function t(key){return LANGS[currentLang][key]||LANGS.en[key]||key;}
+
+/* ====================================================
+   I18N APPLY
+==================================================== */
+function applyLang(){
+  const L=LANGS[currentLang];
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key=el.dataset.i18n;
+    if(key==='target_n'){el.textContent=(L.target_n||LANGS.en.target_n).replace('{n}',el.dataset.n);}
+    else{el.textContent=L[key]||LANGS.en[key]||key;}
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>{
+    const key=el.dataset.i18nHtml;
+    el.innerHTML=L[key]||LANGS.en[key]||key;
+  });
+  initProfiles();
+  updateStats();
+  renderTargets();
+  renderMutations();
+  renderMath();
+}
+
+function setLang(lang,btn){
+  currentLang=lang;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  applyLang();
+}
+
+/* ====================================================
+   MATH PAGE
+==================================================== */
+function renderMath(){
+  const L=LANGS[currentLang];
+  const sections=L.math_sections||LANGS.en.math_sections;
+  document.getElementById('math-content').innerHTML=sections.map(s=>`
+    <div class="math-section">
+      <h3>${s.title}</h3>
+      <div class="math-block">${s.body}</div>
+    </div>`).join('');
+}
+
+/* ====================================================
+   TAB & TARGET SWITCH
+==================================================== */
+function tab(name,btn){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('#main-nav > .nav-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pane-'+name).classList.add('on');
+  btn.classList.add('on');
+}
+function setMutTarget(idx,btn){
+  currentMutTarget=idx;
+  document.querySelectorAll('#mut-target-nav .nav-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderMutations();
+}
+
+/* ====================================================
+   SLIME PICKER
+==================================================== */
+let openPicker=null;
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.slime-picker-wrap')&&openPicker){
+    openPicker.querySelector('.slime-dropdown').classList.remove('open');
+    openPicker=null;
+  }
+});
+function togglePicker(wrap){
+  const drop=wrap.querySelector('.slime-dropdown');
+  const isOpen=drop.classList.contains('open');
+  if(openPicker&&openPicker!==wrap){openPicker.querySelector('.slime-dropdown').classList.remove('open');}
+  if(isOpen){drop.classList.remove('open');openPicker=null;}
+  else{drop.classList.add('open');openPicker=wrap;}
+}
+function makePicker(prof,idx){
+  const currentName=S[prof].slimes[idx];
+  const selectLabel=t('select_slime');
+  const pickerLabel=currentName
+    ?`<span class="slime-pill ${tierClass(slimeRarity(currentName))}">${currentName}</span>`
+    :`<span style="color:var(--muted)">${selectLabel}</span>`;
+  let opts='';
+  for(const[name,rar]of SLIMES){
+    opts+=`<div class="slime-option" onclick="pickSlime('${prof}',${idx},'${name}',this.closest('.slime-picker-wrap'))"><span class="slime-pill ${tierClass(rar)}">${name}</span><span class="slime-rarity-badge">1 in ${fmt(rar)}</span></div>`;
+  }
+  const clearBtn=currentName?`<button class="slime-clear" onclick="pickSlime('${prof}',${idx},'',this.closest('.slime-picker-wrap'));event.stopPropagation();">\u2715</button>`:'';
+  return`<div class="slime-picker-wrap"><div class="slime-picker-btn" onclick="togglePicker(this.closest('.slime-picker-wrap'))">${pickerLabel} ${clearBtn}</div><div class="slime-dropdown">${opts}</div></div>`;
+}
+function pickSlime(prof,idx,name,wrap){
+  S[prof].slimes[idx]=name;
+  wrap.querySelector('.slime-dropdown').classList.remove('open');
+  openPicker=null;
+  renderTargets();
+  renderMutations();
+}
+
+/* ====================================================
+   STATE UPDATE
+==================================================== */
+function updateState(prof,key,val){
+  S[prof][key]=val;
+  updateStats();
+  renderTargets();
+  renderMutations();
+}
+
+/* ====================================================
+   RENDER PROFILES
+==================================================== */
+function initProfiles(){
+  const grid=document.getElementById('profiles-grid');
+  grid.innerHTML='';
+  const L=LANGS[currentLang];
+  const upgradeNames=['Gold','Diamond','Void','Galaxy'];
+  const upgradeEmoji=['\ud83e\udd47','\ud83d\udc8e','\ud83d\udd2e','\ud83c\udf0c'];
+  const upgradeKeys=['gold','diamond','void','galaxy'];
+  for(const p of PROFS){
+    const s=S[p];
+    const card=document.createElement('div');
+    card.className='pcard';card.dataset.p=p;
+    card.innerHTML=`
+      <div class="pcard-head">
+        <div class="pcard-letter">${p}</div>
+        <div class="pcard-title">Profile ${p}</div>
+      </div>
+      <div class="pcard-body">
+        <div class="field">
+          <label>${L.lbl_luck} <span class="tip" data-tip="${L.lbl_luck_tip}">?</span></label>
+          <input type="text" placeholder="e.g. 16m, 1.5b..." value="${s.luck}" oninput="updateState('${p}','luck',this.value)">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>${L.lbl_roll} <span class="tip" data-tip="${L.lbl_roll_tip}">?</span></label>
+            <input type="number" step="0.1" min="0.1" value="${s.rollSpeed}" oninput="updateState('${p}','rollSpeed',+this.value||3)">
+          </div>
+          <div class="field">
+            <label>${L.lbl_double} <span class="tip" data-tip="${L.lbl_double_tip}">?</span></label>
+            <select onchange="updateState('${p}','doubleRoll',this.value==='Yes')">
+              <option ${!s.doubleRoll?'selected':''}>No</option>
+              <option ${s.doubleRoll?'selected':''}>Yes</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>${L.lbl_jackpot} <span class="tip" data-tip="${L.lbl_jackpot_tip}">?</span></label>
+            <input type="number" step="1" min="0" max="100" value="${s.jackpot}" oninput="updateState('${p}','jackpot',+this.value||0)">
+          </div>
+          <div class="field">
+            <label>${L.lbl_clover} <span class="tip" data-tip="${L.lbl_clover_tip}">?</span></label>
+            <input type="number" step="1" min="0" max="100" value="${s.clover}" oninput="updateState('${p}','clover',+this.value||0)">
+          </div>
+        </div>
+        <div class="row4">
+          ${upgradeKeys.map((u,i)=>`<div class="field"><label>${upgradeEmoji[i]} ${upgradeNames[i].slice(0,3)} <span class="tip" data-tip="${(L.lbl_upgrade_tip||'').replace('{name}',upgradeNames[i])}">?</span></label><select onchange="updateState('${p}','${u}',+this.value)">${[0,1,2,3,4].map(n=>`<option value="${n}" ${s[u]===n?'selected':''}>${n}</option>`).join('')}</select></div>`).join('')}
+        </div>
+        <div class="stats-row">
+          <div class="stat-box"><div class="stat-label">${L.lbl_rpm}</div><div class="stat-val" id="stat-rpm-${p}">0</div></div>
+          <div class="stat-box"><div class="stat-label">${L.lbl_rph}</div><div class="stat-val" id="stat-rph-${p}">0</div></div>
+          <div class="stat-box"><div class="stat-label">${L.lbl_rpd}</div><div class="stat-val" id="stat-rpd-${p}">0</div></div>
+        </div>
+        <div class="big-stat">
+          <div class="big-stat-row">
+            <div class="big-stat-label">${L.lbl_rebirth} <span class="tip" data-tip="${L.lbl_rebirth_tip}">?</span></div>
+            <div class="big-stat-val rebirth-col" id="stat-reb-${p}">---</div>
+          </div>
+          <div class="big-stat-sep"></div>
+          <div class="big-stat-row">
+            <div class="big-stat-label">${L.lbl_esp} <span class="tip" data-tip="${L.lbl_esp_tip}">?</span></div>
+            <div class="big-stat-val esp-col" id="stat-esp-${p}">---</div>
+          </div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  }
+}
+
+/* ====================================================
+   RENDER STATS
+==================================================== */
+function updateStats(){
+  for(const p of PROFS){
+    const s=S[p];const esp=esperance(s);const reb=rebirthLuck(s);const r=rps(s);
+    const q=(id,v)=>{const el=document.getElementById(id);if(el)el.innerText=v;};
+    q(`stat-rpm-${p}`,Math.round(r*60*10)/10);
+    q(`stat-rph-${p}`,fmt(Math.round(r*3600)));
+    q(`stat-rpd-${p}`,fmt(Math.round(r*86400)));
+    q(`stat-reb-${p}`,reb>0?fmt(reb):'---');
+    q(`stat-esp-${p}`,esp>0?fmt(esp):'---');
+  }
+}
+
+/* ====================================================
+   RENDER TARGETS
+==================================================== */
+function renderTargets(){
+  const tb=document.getElementById('target-tbody');tb.innerHTML='';
+  for(const p of PROFS){
+    const s=S[p];const esp=esperance(s);const r=rps(s);
+    tb.innerHTML+=`<tr class="prof-row prof-row-${p}"><td colspan="5">\u26a1 PROFILE ${p}</td></tr>`;
+    for(let i=0;i<5;i++){
+      const name=s.slimes[i];const rar=name?slimeRarity(name):null;
+      let adjRar='<span class="val-dash">\u2014</span>';
+      let timeGet='<span class="val-dash">\u2014</span>';
+      if(rar&&esp>0){
+        if(esp>=rar){adjRar='<span class="val-overflow">OVERFLOW</span>';}
+        else{adjRar=`<span class="val-${p}">1 / ${fmt(rar/esp)}</span>`;}
+        timeGet=`<span class="val-time">${fmtTime((rar/esp)/r)}</span>`;
+      }
+      tb.innerHTML+=`<tr><td style="color:var(--${p.toLowerCase()}1);font-weight:bold;font-size:13px">${p} \xb7 Target ${i+1}</td><td style="min-width:240px">${makePicker(p,i)}</td><td>${rar?`1 in ${fmt(rar)}`:'—'}</td><td>${adjRar}</td><td>${timeGet}</td></tr>`;
+    }
+  }
+}
+
+/* ====================================================
+   RENDER MUTATIONS
+==================================================== */
+function renderMutations(){
+  const tb=document.getElementById('mut-tbody');tb.innerHTML='';
+  for(const[mutName,mutChance]of MUTATIONS){
+    let cells=`<td class="mut-name-cell">${mutName}</td><td>1 in ${fmt(mutChance)}</td>`;
+    for(const p of PROFS){
+      const s=S[p];const esp=esperance(s);
+      const targetName=s.slimes[currentMutTarget];const targetRar=targetName?slimeRarity(targetName):null;
+      if(!targetRar||esp<=0){cells+=`<td class="val-dash">\u2014</td><td class="val-dash">\u2014</td>`;continue;}
+      const combined=(targetRar*mutChance)/esp;
+      if(combined<=1){cells+=`<td><span class="val-overflow">OVERFLOW</span></td><td><span class="val-time">0s</span></td>`;}
+      else{cells+=`<td><span class="val-${p}">1 in ${fmt(Math.round(combined))}</span></td><td><span class="val-time">${fmtTime(combined/rps(s))}</span></td>`;}
+    }
+    tb.innerHTML+=`<tr>${cells}</tr>`;
+  }
+}
+
+/* ====================================================
+   INIT
+==================================================== */
+applyLang();
+</script>
+</body>
+</html>
